@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>자동 음식 kcal 처리기</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f1117;
+      --panel: #181b24;
+      --panel-2: #232735;
+      --text: #f3f6fb;
+      --muted: #aab3c5;
+      --accent: #ff6b6b;
+      --accent-2: #6bd6ff;
+      --warning: #ffd166;
+      --border: #343a4d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top right, #222946 0, var(--bg) 40%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    main {
+      width: min(900px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 48px 0;
+    }
+
+    .hero,
+    .card {
+      background: rgba(24, 27, 36, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
+    }
+
+    .hero {
+      padding: 34px;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(32px, 5vw, 52px);
+      line-height: 1.05;
+    }
+
+    h2,
+    h3 {
+      margin: 0 0 14px;
+    }
+
+    p {
+      color: var(--muted);
+      line-height: 1.65;
+      margin: 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .card {
+      padding: 24px;
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      color: var(--text);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    input,
+    textarea,
+    select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #0c0f16;
+      color: var(--text);
+      padding: 14px 15px;
+      font: inherit;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 108px;
+      resize: vertical;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 3px rgba(107, 214, 255, 0.14);
+    }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), #ff925c);
+      color: white;
+      padding: 14px 18px;
+      font-weight: 800;
+      font-size: 16px;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    button:hover {
+      filter: brightness(1.06);
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .help {
+      background: #111827;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .help ol {
+      color: var(--muted);
+      margin: 0;
+      padding-left: 20px;
+      line-height: 1.8;
+    }
+
+    .metric {
+      background: var(--panel-2);
+      border-radius: 18px;
+      padding: 22px;
+      text-align: center;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 42px;
+      color: var(--accent-2);
+      margin-top: 4px;
+    }
+
+    .benefits ul {
+      color: var(--muted);
+      line-height: 1.75;
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .notice,
+    .warning {
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-top: 14px;
+      line-height: 1.55;
+    }
+
+    .notice {
+      background: rgba(107, 214, 255, 0.12);
+      border: 1px solid rgba(107, 214, 255, 0.35);
+      color: #c7f2ff;
+    }
+
+    .warning {
+      background: rgba(255, 209, 102, 0.12);
+      border: 1px solid rgba(255, 209, 102, 0.34);
+      color: #ffe3a3;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .footer {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      margin-top: 26px;
+    }
+
+    @media (max-width: 720px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero,
+      .card {
+        padding: 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="hero">
+      <h1>자동 음식 kcal 처리기</h1>
+      <p>음식명, 제품명, 메뉴명, 영양정보 라벨 텍스트를 자동 처리해서 예상 kcal와 몸에 좋은 점을 보여줍니다.</p>
+    </section>
+
+    <section class="card help">
+      <h2>사용 방법</h2>
+      <ol>
+        <li>음식명, 제품명, 메뉴명, 라벨 텍스트를 입력합니다.</li>
+        <li>로컬 음식 사전, 카테고리 규칙, OpenFoodFacts 공개 제품 데이터를 함께 확인합니다.</li>
+        <li>자동 후보 중 가장 가까운 음식을 선택합니다.</li>
+        <li>결과가 다르면 직접 kcal를 보정합니다.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>자동 처리</h2>
+      <div class="grid">
+        <div>
+          <div class="field">
+            <label for="query">음식/제품명</label>
+            <input id="query" placeholder="예: sushi, pizza, kimchi, banana, coke, protein bar, 컵라면" />
+          </div>
+          <button id="analyze">자동 처리하기</button>
+        </div>
+        <div class="field">
+          <label for="labelText">선택: 영양정보 라벨 텍스트</label>
+          <textarea id="labelText" placeholder="예: 총 내용량 60g, 열량 240 kcal, 나트륨 320mg"></textarea>
+        </div>
+      </div>
+      <div id="status" class="notice">음식명이나 라벨 텍스트를 입력하면 자동 처리가 시작됩니다.</div>
+    </section>
+
+    <section id="candidatePanel" class="card hidden">
+      <label for="candidateSelect">자동 처리 후보</label>
+      <select id="candidateSelect"></select>
+    </section>
+
+    <section id="resultPanel" class="card hidden">
+      <div class="grid">
+        <div class="metric">
+          <span>예상 kcal</span>
+          <strong id="kcal">0 kcal</strong>
+          <p id="serving"></p>
+          <div id="confidence" class="notice"></div>
+        </div>
+        <div class="benefits">
+          <h3 id="benefitTitle">몸에 좋은 점</h3>
+          <ul id="benefitList"></ul>
+          <div id="reason" class="notice"></div>
+          <div id="caution" class="warning"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>결과가 다를 때 직접 보정</h2>
+      <div class="grid">
+        <div class="field">
+          <label for="manualName">제품명 또는 음식명</label>
+          <input id="manualName" placeholder="예: 단백질바, 샌드위치, 컵라면" />
+        </div>
+        <div class="field">
+          <label for="manualKcal">직접 입력 kcal</label>
+          <input id="manualKcal" type="number" min="0" max="3000" step="5" value="0" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="manualServing">기준량</label>
+        <input id="manualServing" value="제품 1개 또는 1회 제공량" />
+      </div>
+      <button id="manualApply">보정 결과 만들기</button>
+    </section>
+
+    <div class="footer">
+      참고: 이 앱은 의료 진단 도구가 아니며, 전세계 모든 음식을 100% 보장하지는 않습니다. kcal는 공개 데이터, 평균값, 또는 사용자가 입력한 라벨 값을 기준으로 합니다.
+    </div>
+  </main>
+
+  <script>
+    const foodDb = {
+      banana: {
+        displayName: "바나나",
+        kcal: 105,
+        serving: "중간 크기 1개 약 118g",
+        benefits: [
+          "탄수화물과 칼륨이 있어 운동 전후 에너지 보충에 좋아요.",
+          "식이섬유가 들어 있어 장 운동과 포만감 유지에 도움을 줘요.",
+          "비타민 B6가 에너지 대사와 피로 관리에 도움을 줄 수 있어요."
+        ],
+        cautions: ["당질이 있는 과일이라 혈당 관리 중이면 섭취량을 조절하세요."]
+      },
+      water: {
+        displayName: "물",
+        kcal: 0,
+        serving: "250ml 한 컵 기준",
+        benefits: [
+          "체온 조절과 혈액 순환에 꼭 필요해요.",
+          "신장 기능과 노폐물 배출을 돕고 탈수를 예방해요.",
+          "운동 중 집중력 저하와 피로감을 줄이는 데 도움을 줄 수 있어요."
+        ],
+        cautions: ["짧은 시간에 과하게 마시는 것은 피하고, 갈증과 활동량에 맞춰 나눠 마시세요."]
+      },
+      apple: {
+        displayName: "사과",
+        kcal: 95,
+        serving: "중간 크기 1개 약 182g",
+        benefits: ["펙틴 식이섬유가 포만감과 장 건강에 도움을 줘요.", "과일 속 항산화 성분이 균형 잡힌 식단에 보탬이 돼요."],
+        cautions: ["주스보다 통째로 먹는 편이 포만감과 섬유질 섭취에 좋아요."]
+      },
+      rice: {
+        displayName: "밥",
+        kcal: 300,
+        serving: "흰쌀밥 1공기 약 210g",
+        benefits: ["주요 에너지원인 탄수화물을 빠르게 공급해요.", "운동량이 많은 날 식사 에너지 기반을 채우기 좋아요."],
+        cautions: ["반찬의 나트륨과 지방까지 함께 고려하면 더 정확해요."]
+      },
+      egg: {
+        displayName: "달걀",
+        kcal: 70,
+        serving: "대란 1개 약 50g",
+        benefits: ["단백질과 필수아미노산 보충에 좋아요.", "콜린 등 영양소가 들어 있어 아침 식사로 활용하기 좋아요."],
+        cautions: ["조리할 때 추가되는 기름이나 소스 kcal도 함께 계산하세요."]
+      },
+      chicken_breast: {
+        displayName: "닭가슴살",
+        kcal: 165,
+        serving: "구운 닭가슴살 100g 기준",
+        benefits: ["단백질 함량이 높아 근육 회복과 포만감 유지에 좋아요.", "지방이 비교적 낮아 식단 관리에 활용하기 쉬워요."],
+        cautions: ["소스나 가공 제품은 나트륨이 높을 수 있어요."]
+      },
+      ramen: {
+        displayName: "라면",
+        kcal: 500,
+        serving: "봉지라면 1개 기준 평균",
+        benefits: ["빠르게 에너지를 보충할 수 있어요.", "계란, 채소, 두부를 더하면 단백질과 식이섬유를 보완할 수 있어요."],
+        cautions: ["나트륨과 포화지방이 높을 수 있어 국물 섭취량을 조절하세요."]
+      },
+      pizza: {
+        displayName: "피자",
+        kcal: 285,
+        serving: "일반 피자 1조각 약 100g 기준 평균",
+        benefits: ["탄수화물, 지방, 단백질을 한 번에 공급해요.", "채소 토핑을 고르면 미량영양소 섭취를 조금 보완할 수 있어요."],
+        cautions: ["치즈와 가공육 토핑은 나트륨과 포화지방을 높일 수 있어요."]
+      },
+      salad: {
+        displayName: "샐러드",
+        kcal: 120,
+        serving: "드레싱 적은 기본 샐러드 1그릇 기준 평균",
+        benefits: ["채소의 식이섬유가 포만감과 장 건강에 도움을 줘요.", "비타민과 미네랄을 가볍게 보충하기 좋아요."],
+        cautions: ["드레싱, 치즈, 크루통을 많이 넣으면 kcal가 크게 올라갈 수 있어요."]
+      }
+    };
+
+    const aliases = {
+      "바나나": "banana", "banana": "banana",
+      "물": "water", "water": "water", "생수": "water",
+      "사과": "apple", "apple": "apple",
+      "밥": "rice", "rice": "rice",
+      "계란": "egg", "달걀": "egg", "egg": "egg",
+      "닭가슴살": "chicken_breast", "chicken breast": "chicken_breast",
+      "라면": "ramen", "ramen": "ramen", "컵라면": "ramen",
+      "피자": "pizza", "pizza": "pizza",
+      "샐러드": "salad", "salad": "salad"
+    };
+
+    const categoryKeywords = {
+      fruit: ["fruit", "과일", "banana", "apple", "orange", "mango", "grape", "berry", "바나나", "사과", "오렌지", "망고"],
+      hydration: ["water", "drink", "tea", "coffee", "juice", "물", "생수", "음료", "차", "커피", "주스"],
+      protein: ["chicken", "beef", "pork", "fish", "salmon", "tuna", "egg", "tofu", "bean", "meat", "닭", "소고기", "돼지고기", "생선", "계란", "두부", "콩"],
+      grain: ["rice", "bread", "pasta", "noodle", "ramen", "oat", "cereal", "밥", "빵", "파스타", "면", "라면", "오트"],
+      vegetable: ["salad", "vegetable", "broccoli", "carrot", "tomato", "kimchi", "채소", "야채", "샐러드", "브로콜리", "당근", "토마토", "김치"],
+      dessert: ["cake", "cookie", "chocolate", "ice cream", "candy", "dessert", "케이크", "쿠키", "초콜릿", "아이스크림", "사탕", "디저트"],
+      fast_food: ["burger", "pizza", "fried", "fries", "hot dog", "버거", "피자", "튀김", "감자튀김", "핫도그"]
+    };
+
+    const categoryGuides = {
+      fruit: [["비타민, 미네랄, 식이섬유를 보충하기 좋아요.", "간식으로 먹으면 포만감 유지에 도움을 줄 수 있어요."], ["과일도 당질이 있으니 한 번에 너무 많이 먹지 않는 편이 좋아요."]],
+      hydration: [["수분 보충과 체온 조절에 도움을 줘요.", "운동 전후 컨디션 유지에 중요해요."], ["당이 들어간 음료는 물과 달리 kcal가 있을 수 있어요."]],
+      protein: [["단백질 보충으로 근육 회복과 포만감 유지에 도움을 줘요.", "식사 균형을 맞추기 좋은 핵심 영양원이에요."], ["튀김이나 소스가 많으면 지방과 나트륨이 늘어날 수 있어요."]],
+      grain: [["활동에 필요한 탄수화물 에너지를 공급해요.", "운동량이 있는 날 식사 기반으로 활용하기 좋아요."], ["정제 탄수화물은 양을 조절하고 단백질·채소와 같이 먹으면 좋아요."]],
+      vegetable: [["식이섬유가 포만감과 장 건강에 도움을 줘요.", "비타민과 미네랄을 가볍게 보충할 수 있어요."], ["드레싱이나 소스가 많으면 kcal와 나트륨이 올라갈 수 있어요."]],
+      dessert: [["기분 전환용 간식으로 즐길 수 있어요.", "운동량이 많은 날 빠른 에너지 보충이 될 수 있어요."], ["당류와 포화지방이 높을 수 있어 양을 정해 먹는 편이 좋아요."]],
+      fast_food: [["빠르게 에너지를 공급해요.", "단백질 토핑과 채소를 함께 고르면 균형을 조금 보완할 수 있어요."], ["나트륨, 포화지방, 총 kcal가 높을 수 있어 자주 먹는 것은 피하세요."]],
+      product: [["라벨을 기준으로 하루 목표 kcal에 맞춰 섭취량을 판단할 수 있어요."], ["가공식품은 당류, 나트륨, 포화지방을 함께 확인하세요."]]
+    };
+
+    const kcalByCategory = {
+      fruit: 90,
+      hydration: 0,
+      protein: 180,
+      grain: 260,
+      vegetable: 80,
+      dessert: 320,
+      fast_food: 350,
+      product: 200
+    };
+
+    let currentCandidates = [];
+
+    function normalizeText(value) {
+      return value.trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    function findFoodKey(query) {
+      const normalized = normalizeText(query);
+      return Object.entries(aliases).find(([alias]) => normalized.includes(alias))?.[1] || null;
+    }
+
+    function parseKcalFromLabel(text) {
+      const patterns = [/(\d{1,4})\s*kcal/i, /(\d{1,4})\s*칼로리/i, /열량\s*[:：]?\s*(\d{1,4})/i];
+      for (const pattern of patterns) {
+        const match = text.match(pattern);
+        if (match) return Number(match[1]);
+      }
+      return null;
+    }
+
+    function inferCategory(query) {
+      const normalized = normalizeText(query);
+      for (const [category, keywords] of Object.entries(categoryKeywords)) {
+        if (keywords.some((keyword) => normalized.includes(keyword))) return category;
+      }
+      return "product";
+    }
+
+    function categoryInfo(name, kcal, serving, category) {
+      const [benefits, cautions] = categoryGuides[category] || categoryGuides.product;
+      return {
+        displayName: name,
+        kcal,
+        serving,
+        benefits: [...benefits],
+        cautions: [...cautions]
+      };
+    }
+
+    async function searchOpenFoodFacts(query) {
+      const url = new URL("https://world.openfoodfacts.org/cgi/search.pl");
+      url.search = new URLSearchParams({
+        search_terms: query,
+        search_simple: "1",
+        action: "process",
+        json: "1",
+        page_size: "5",
+        fields: "product_name,brands,nutriments,categories_tags"
+      }).toString();
+
+      const response = await fetch(url);
+      if (!response.ok) return [];
+      const data = await response.json();
+      return data.products || [];
+    }
+
+    async function buildCandidates(query, labelText) {
+      const normalized = normalizeText(query);
+      const candidates = [];
+      const parsedKcal = labelText ? parseKcalFromLabel(labelText) : null;
+
+      if (parsedKcal !== null) {
+        const category = inferCategory(query);
+        candidates.push({
+          info: categoryInfo(query || "라벨 음식/제품", parsedKcal, "라벨에 적힌 1회 제공량 기준", category),
+          confidence: 0.98,
+          source: "라벨 텍스트",
+          reason: "붙여넣은 영양정보 라벨에서 kcal 숫자를 자동 추출했어요."
+        });
+      }
+
+      const foodKey = findFoodKey(normalized);
+      if (foodKey) {
+        candidates.push({
+          info: foodDb[foodKey],
+          confidence: 0.95,
+          source: "로컬 음식 사전",
+          reason: "입력한 음식명이 기본 음식 사전과 일치해요."
+        });
+      }
+
+      if (normalized) {
+        const category = inferCategory(normalized);
+        candidates.push({
+          info: categoryInfo(query, kcalByCategory[category] || 200, "일반적인 1회 섭취량 추정", category),
+          confidence: 0.62,
+          source: "자동 카테고리 필터",
+          reason: "음식 키워드로 종류를 자동 분류해 평균 kcal를 추정했어요."
+        });
+
+        try {
+          const products = await searchOpenFoodFacts(query);
+          for (const product of products) {
+            const nutriments = product.nutriments || {};
+            const kcal = nutriments["energy-kcal_100g"] ?? nutriments["energy-kcal"];
+            if (kcal === undefined || kcal === null) continue;
+
+            const name = (product.product_name || query).trim() || query;
+            const brand = (product.brands || "").trim();
+            const displayName = brand ? `${name} (${brand})` : name;
+            const productCategory = inferCategory([...(product.categories_tags || []), query].join(" "));
+
+            candidates.push({
+              info: categoryInfo(displayName, Math.round(Number(kcal)), "100g 기준 (OpenFoodFacts 공개 제품 데이터)", productCategory),
+              confidence: 0.82,
+              source: "OpenFoodFacts",
+              reason: "전세계 제품 데이터베이스에서 이름이 비슷한 제품을 찾았어요."
+            });
+          }
+        } catch {
+          candidates.push({
+            info: categoryInfo(query, kcalByCategory[category] || 200, "일반적인 1회 섭취량 추정", category),
+            confidence: 0.5,
+            source: "오프라인 추정",
+            reason: "공개 제품 데이터 연결이 실패해 로컬 규칙으로만 추정했어요."
+          });
+        }
+      }
+
+      const deduped = new Map();
+      for (const candidate of candidates) {
+        const key = normalizeText(candidate.info.displayName);
+        if (!deduped.has(key) || candidate.confidence > deduped.get(key).confidence) {
+          deduped.set(key, candidate);
+        }
+      }
+      return [...deduped.values()].sort((a, b) => b.confidence - a.confidence);
+    }
+
+    function renderCandidateOptions(candidates) {
+      const select = document.getElementById("candidateSelect");
+      select.innerHTML = "";
+      candidates.forEach((candidate, index) => {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = `${candidate.info.displayName} | ${candidate.info.kcal} kcal | ${candidate.source}`;
+        select.appendChild(option);
+      });
+      document.getElementById("candidatePanel").classList.remove("hidden");
+      renderResult(candidates[0]);
+    }
+
+    function renderResult(candidate) {
+      const info = candidate.info;
+      document.getElementById("resultPanel").classList.remove("hidden");
+      document.getElementById("kcal").textContent = `${info.kcal} kcal`;
+      document.getElementById("serving").textContent = info.serving;
+      document.getElementById("confidence").textContent = `자동 처리 신뢰도 ${Math.round(candidate.confidence * 100)}%`;
+      document.getElementById("benefitTitle").textContent = `${info.displayName}: 몸에 좋은 점`;
+      document.getElementById("benefitList").innerHTML = info.benefits.map((benefit) => `<li>${benefit}</li>`).join("");
+      document.getElementById("reason").textContent = candidate.reason;
+      document.getElementById("caution").textContent = `주의: ${info.cautions.join(" ")}`;
+    }
+
+    async function analyze() {
+      const query = document.getElementById("query").value.trim();
+      const labelText = document.getElementById("labelText").value.trim();
+      const status = document.getElementById("status");
+
+      if (!query && !labelText) {
+        status.textContent = "음식명이나 라벨 텍스트를 입력하면 자동 처리가 시작됩니다.";
+        document.getElementById("candidatePanel").classList.add("hidden");
+        document.getElementById("resultPanel").classList.add("hidden");
+        return;
+      }
+
+      status.textContent = "전세계 제품 데이터와 로컬 음식 규칙으로 자동 처리 중...";
+      currentCandidates = await buildCandidates(query, labelText);
+
+      if (!currentCandidates.length) {
+        status.textContent = "자동 후보를 찾지 못했습니다. kcal를 알고 있다면 직접 보정을 사용해 주세요.";
+        return;
+      }
+
+      status.textContent = "자동 처리 후보를 만들었습니다.";
+      renderCandidateOptions(currentCandidates);
+    }
+
+    function applyManual() {
+      const name = document.getElementById("manualName").value.trim() || "제품/일반 음식";
+      const kcal = Number(document.getElementById("manualKcal").value || 0);
+      const serving = document.getElementById("manualServing").value.trim() || "제품 1개 또는 1회 제공량";
+
+      if (kcal <= 0) {
+        document.getElementById("status").textContent = "직접 입력 kcal가 0보다 커야 보정 결과를 만들 수 있습니다.";
+        return;
+      }
+
+      renderResult({
+        info: {
+          displayName: name,
+          kcal,
+          serving,
+          benefits: ["운동량과 하루 목표 kcal에 맞춰 섭취량을 판단할 수 있어요.", "제품 음식은 단백질, 당류, 포화지방, 나트륨을 같이 확인하면 더 좋아요."],
+          cautions: ["가공식품은 나트륨과 당류가 높을 수 있으니 라벨을 함께 확인하세요."]
+        },
+        confidence: 1,
+        source: "직접 보정",
+        reason: "사용자가 직접 입력한 kcal입니다."
+      });
+    }
+
+    document.getElementById("analyze").addEventListener("click", analyze);
+    document.getElementById("query").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") analyze();
+    });
+    document.getElementById("candidateSelect").addEventListener("change", (event) => {
+      renderResult(currentCandidates[Number(event.target.value)]);
+    });
+    document.getElementById("manualApply").addEventListener("click", applyManual);
+  </script>
+</body>
+</html>
